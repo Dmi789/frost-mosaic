@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>❄ Морозная мозаика ❄</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(ellipse at top, #0a1a2f 0%, #020814 60%, #000408 100%);
+    color: #cfe9ff;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px; position: relative;
+  }
+  body::before, body::after {
+    content: ''; position: fixed; top: -100%; left: 0;
+    width: 100%; height: 200%; pointer-events: none;
+    background-image:
+      radial-gradient(2px 2px at 20px 30px, rgba(200,230,255,0.6), transparent),
+      radial-gradient(2px 2px at 60px 70px, rgba(200,230,255,0.4), transparent),
+      radial-gradient(1px 1px at 100px 50px, rgba(200,230,255,0.5), transparent),
+      radial-gradient(2px 2px at 140px 90px, rgba(200,230,255,0.3), transparent),
+      radial-gradient(1px 1px at 180px 30px, rgba(200,230,255,0.5), transparent);
+    background-size: 200px 200px;
+    animation: snowfall 20s linear infinite;
+  }
+  body::after {
+    animation-duration: 30s; animation-delay: -10s;
+    background-size: 300px 300px; opacity: 0.7;
+  }
+  @keyframes snowfall {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(50%); }
+  }
+  .app {
+    width: 100%; max-width: 520px;
+    display: flex; flex-direction: column; gap: 12px;
+    align-items: center; position: relative; z-index: 1;
+  }
+  h1 {
+    font-size: clamp(18px, 4.5vw, 26px);
+    background: linear-gradient(90deg, #6cf, #a8f, #6cf);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-align: center; letter-spacing: 0.5px;
+  }
+  .diffs { display: flex; gap: 8px; width: 100%; justify-content: center; }
+  .diff-btn {
+    padding: 8px 12px; font-size: 12px;
+    background: rgba(20,50,80,0.6); color: #a8d0f0;
+    border: 1px solid rgba(100,200,255,0.3); border-radius: 8px;
+    cursor: pointer; transition: all 0.2s; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent; flex: 1; max-width: 140px;
+  }
+  .diff-btn.active {
+    background: linear-gradient(135deg, #2a6aa0, #1a4a7a);
+    color: #fff; border-color: #6cf;
+    box-shadow: 0 0 15px rgba(100,200,255,0.5);
+  }
+  .diff-btn:hover { background: rgba(40,80,120,0.7); }
+  .stats { display: flex; gap: 20px; font-size: 14px; opacity: 0.9; }
+  .stats b { color: #6cf; }
+  .board {
+    display: grid; gap: 2px; padding: 10px;
+    background: rgba(10,30,50,0.55);
+    border: 1px solid rgba(100,200,255,0.25);
+    border-radius: 14px;
+    box-shadow:
+      0 0 40px rgba(50,150,255,0.15) inset,
+      0 0 30px rgba(0,100,200,0.25);
+    width: min(92vw, 500px); aspect-ratio: 1;
+    transition: box-shadow 0.5s;
+  }
+  .board.won {
+    box-shadow:
+      0 0 40px rgba(100,255,150,0.3) inset,
+      0 0 60px rgba(100,255,150,0.4),
+      0 0 30px rgba(100,200,255,0.3);
+  }
+  .cell {
+    position: relative; aspect-ratio: 1;
+    cursor: pointer; border-radius: 4px;
+    background: rgba(20,50,80,0.35);
+    transition: transform 0.1s, background 0.2s;
+    touch-action: manipulation; user-select: none;
+    -webkit-tap-highlight-color: transparent; overflow: hidden;
+  }
+  .cell:not(.fixed):active {
+    transform: scale(0.92); background: rgba(40,80,120,0.6);
+  }
+  .cell:not(.fixed):hover { background: rgba(40,80,120,0.5); }
+  .cell.fixed { cursor: default; }
+  .cell svg { width: 100%; height: 100%; display: block; }
+  .pipe {
+    stroke: #3d6f96; stroke-width: 8;
+    stroke-linecap: butt; stroke-linejoin: round;
+    fill: none; transition: stroke 0.3s;
+  }
+  .board[data-size="7"] .pipe { stroke-width: 9; }
+  .board[data-size="8"] .pipe { stroke-width: 10; }
+  .cell.hot svg {
+    filter: drop-shadow(0 0 4px #ffb84a) drop-shadow(0 0 8px #ff8c00);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .cell.hot .pipe { stroke: #ffb84a; }
+  @keyframes pulse {
+    0%,100% { filter: drop-shadow(0 0 4px #ffb84a) drop-shadow(0 0 8px #ff8c00); }
+    50%     { filter: drop-shadow(0 0 8px #ffd080) drop-shadow(0 0 16px #ffb84a); }
+  }
+  .cell.source .pipe { stroke: #ff6b3a; }
+  .cell.source svg {
+    filter: drop-shadow(0 0 6px #ff6b3a) drop-shadow(0 0 14px #ff3a00) !important;
+    animation: none !important;
+  }
+  .cell.target .pipe { stroke: #6fe08a; }
+  .cell.target svg { filter: drop-shadow(0 0 5px #6fe08a); }
+  .cell.target.hot svg {
+    filter: drop-shadow(0 0 10px #6fe08a) drop-shadow(0 0 20px #4fc);
+    animation: none;
+  }
+  .badge {
+    position: absolute; font-size: 12px;
+    pointer-events: none; user-select: none; line-height: 1;
+  }
+  .cell.source .badge { top: 1px; right: 3px; }
+  .cell.target .badge { bottom: 1px; right: 3px; }
+  .controls { display: flex; gap: 10px; width: 100%; justify-content: center; }
+  .btn {
+    padding: 10px 20px; font-size: 14px;
+    background: linear-gradient(135deg, #1a4a7a, #0d2a4a);
+    color: #cfe9ff; border: 1px solid rgba(100,200,255,0.4);
+    border-radius: 10px; cursor: pointer; transition: all 0.2s;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover, .btn:active {
+    background: linear-gradient(135deg, #2a6aa0, #1a4a7a);
+    box-shadow: 0 0 20px rgba(100,200,255,0.5);
+  }
+  .btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+  .hint {
+    font-size: 12px; opacity: 0.6; text-align: center;
+    max-width: 400px; line-height: 1.4; padding: 0 10px;
+  }
+  .win-banner {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 20px 32px;
+    background: linear-gradient(135deg, #1a5a3a, #0d3a2a);
+    border: 2px solid #6cf; border-radius: 20px;
+    box-shadow: 0 0 60px rgba(100,255,200,0.6);
+    font-size: 20px; font-weight: bold; color: #cff;
+    text-align: center; z-index: 100;
+    animation: pop 0.4s ease-out; line-height: 1.5;
+  }
+  .win-banner small {
+    display: block; font-size: 13px;
+    font-weight: normal; opacity: 0.8; margin-top: 6px;
+  }
+  @keyframes pop {
+    0%   { transform: translate(-50%,-50%) scale(0.5); opacity: 0; }
+    100% { transform: translate(-50%,-50%) scale(1);   opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>❄ Морозная мозаика ❄</h1>
+  <div class="diffs">
+    <button class="diff-btn active" data-diff="easy">Легко 5×5</button>
+    <button class="diff-btn" data-diff="medium">Средне 7×7</button>
+    <button class="diff-btn" data-diff="hard">Сложно 8×8</button>
+  </div>
+  <div class="stats">
+    <span>Ходы: <b id="moves">0</b></span>
+    <span>Рекорд: <b id="best">—</b></span>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="controls">
+    <button class="btn" id="new-game">🔄 Новая игра</button>
+    <button class="btn" id="hint-btn">💡 Подсказка</button>
+  </div>
+  <div class="hint">Тапай по клеткам — трубы поворачиваются. Соедини 🔥 с 🌲.</div>
+</div>
+
+<script>
+'use strict';
+
+const CORNER_MAP = [['N','E'], ['E','S'], ['S','W'], ['W','N']];
+const DIR_COORDS = { N:[32,0], E:[64,32], S:[32,64], W:[0,32] };
+const DIRS = {
+  N: { dr:-1, dc:0, opp:'S' },
+  E: { dr:0,  dc:1, opp:'W' },
+  S: { dr:1,  dc:0, opp:'N' },
+  W: { dr:0,  dc:-1, opp:'E' }
+};
+
+const DIFFS = {
+  easy:   { size: 5, name: 'Легко',  turnBias: 0.3 },
+  medium: { size: 7, name: 'Средне', turnBias: 0.5 },
+  hard:   { size: 8, name: 'Сложно', turnBias: 0.75 }
+};
+
+let grid, moves, won, currentDiff = 'easy', currentSize = 5, hintUsed = false;
+let audioCtx = null;
+
+// ===== Хранилище с in-memory fallback =====
+const Storage = {
+  _mem: {},
+  get(diff) {
+    const key = 'frost_mosaic_best_' + diff;
+    try {
+      const v = localStorage.getItem(key);
+      if (v !== null && v !== '') {
+        const n = parseInt(v, 10);
+        if (!isNaN(n) && n > 0) return n;
+      }
+    } catch (e) {}
+    return this._mem[diff] != null ? this._mem[diff] : null;
+  },
+  set(diff, val) {
+    this._mem[diff] = val;
+    try {
+      localStorage.setItem('frost_mosaic_best_' + diff, String(val));
+    } catch (e) {}
+  }
+};
+
+// ===== Аудио =====
+function initAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+}
+function playTone(freq, dur, vol) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.frequency.value = freq; osc.type = 'sine';
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+function playClick() { initAudio(); playTone(600 + Math.random()*200, 0.08, 0.07); }
+function playWin() {
+  initAudio();
+  [523, 659, 784, 1047].forEach((f,i) => setTimeout(() => playTone(f, 0.3, 0.15), i*120));
+}
+
+// ===== Логика труб =====
+function getConnections(cell) {
+  if (cell.type === 'straight') return cell.rot % 2 === 0 ? ['N','S'] : ['E','W'];
+  return CORNER_MAP[cell.rot % 4];
+}
+function inBounds(r, c) { return r >= 0 && r < currentSize && c >= 0 && c < currentSize; }
+function getDirection(r1, c1, r2, c2) {
+  if (r2 < r1) return 'N';
+  if (r2 > r1) return 'S';
+  if (c2 > c1) return 'E';
+  if (c2 < c1) return 'W';
+  return null;
+}
+function areOpposite(d1, d2) { return DIRS[d1] && DIRS[d1].opp === d2; }
+
+// ===== Генерация пути =====
+function generatePath(size, turnBias) {
+  const visited = new Set();
+  const path = [];
+  const endR = size - 1, endC = size - 1;
+  let steps = 0;
+  const MAX_STEPS = size * size * 20;
+
+  function weightedPickIndex(options, incomingDir) {
+    if (options.length === 0) return -1;
+    if (options.length === 1 || !incomingDir) {
+      return Math.floor(Math.random() * options.length);
+    }
+    const weights = options.map(o => {
+      const isStraight = o.dir === incomingDir;
+      return isStraight ? (1 - turnBias) * 3 + 0.5 : turnBias * 3 + 0.5;
+    });
+    const total = weights.reduce((s, w) => s + w, 0);
+    let pick = Math.random() * total;
+    for (let i = 0; i < options.length; i++) {
+      pick -= weights[i];
+      if (pick <= 0) return i;
+    }
+    return options.length - 1;
+  }
+
+  function dfs(r, c, incomingDir) {
+    if (steps > MAX_STEPS) return false;
+    steps++;
+    path.push([r, c]);
+    visited.add(r + ',' + c);
+    if (r === endR && c === endC) return true;
+
+    const allDirs = [
+      { dir:'N', dr:-1, dc:0 }, { dir:'S', dr:1, dc:0 },
+      { dir:'E', dr:0,  dc:1 }, { dir:'W', dr:0, dc:-1 }
+    ];
+    const valid = allDirs.filter(o => {
+      const nr = r + o.dr, nc = c + o.dc;
+      return inBounds(nr, nc) && !visited.has(nr + ',' + nc);
+    });
+    const forward = incomingDir
+      ? valid.filter(o => o.dir !== DIRS[incomingDir].opp)
+      : valid;
+
+    const remaining = [...forward];
+    while (remaining.length > 0) {
+      const idx = weightedPickIndex(remaining, incomingDir);
+      const chosen = remaining[idx];
+      remaining.splice(idx, 1);
+      const nr = r + chosen.dr, nc = c + chosen.dc;
+      if (dfs(nr, nc, chosen.dir)) return true;
+    }
+    path.pop();
+    visited.delete(r + ',' + c);
+    return false;
+  }
+
+  const ok = dfs(0, 0, null);
+  return ok ? path : null;
+}
+
+// ===== Генерация пазла =====
+function generatePuzzle(size, turnBias) {
+  let path = null, attempts = 0;
+  while (!path && attempts < 8) { path = generatePath(size, turnBias); attempts++; }
+  if (!path) {
+    path = [];
+    for (let c = 0; c < size; c++) path.push([0, c]);
+    for (let r = 1; r < size; r++) path.push([r, size - 1]);
+  }
+
+  const g = [];
+  for (let r = 0; r < size; r++) { g[r] = []; for (let c = 0; c < size; c++) g[r][c] = null; }
+
+  for (let i = 0; i < path.length; i++) {
+    const [r, c] = path[i];
+    let type, rot, isSource = false, isTarget = false, isFixed = false;
+
+    if (i === 0) {
+      isSource = true; isFixed = true;
+      type = 'corner';
+      rot = 1; // E+S
+    } else if (i === path.length - 1) {
+      isTarget = true; isFixed = true;
+      type = 'corner';
+      rot = 3; // N+W
+    } else {
+      const [pr, pc] = path[i - 1];
+      const [nr, nc] = path[i + 1];
+      const dirIn = getDirection(r, c, pr, pc);
+      const dirOut = getDirection(r, c, nr, nc);
+      if (areOpposite(dirIn, dirOut)) {
+        type = 'straight';
+        rot = (dirIn === 'N' || dirIn === 'S') ? 0 : 1;
+      } else {
+        type = 'corner';
+        const pair = new Set([dirIn, dirOut]);
+        if (pair.has('N') && pair.has('E')) rot = 0;
+        else if (pair.has('E') && pair.has('S')) rot = 1;
+        else if (pair.has('S') && pair.has('W')) rot = 2;
+        else if (pair.has('W') && pair.has('N')) rot = 3;
+        else rot = 0;
+      }
+    }
+    g[r][c] = { type, rot, solutionRot: rot, fixed: isFixed, isSource, isTarget, onPath: true };
+  }
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (!g[r][c]) {
+        const type = Math.random() < 0.5 ? 'corner' : 'straight';
+        const sr = Math.floor(Math.random() * 4);
+        g[r][c] = { type, rot: sr, solutionRot: sr, fixed: false, onPath: false };
+      }
+    }
+  }
+
+  for (let r = 0; r < size; r++)
+    for (let c = 0; c < size; c++)
+      if (!g[r][c].fixed) g[r][c].rot = Math.floor(Math.random() * 4);
+
+  let tries = 0;
+  while (isSolved(g, size) && tries < 20) {
+    for (let r = 0; r < size; r++)
+      for (let c = 0; c < size; c++)
+        if (!g[r][c].fixed) g[r][c].rot = Math.floor(Math.random() * 4);
+    tries++;
+  }
+  if (isSolved(g, size)) {
+    outer:
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (g[r][c].onPath && !g[r][c].fixed) {
+          g[r][c].rot = (g[r][c].solutionRot + 1) % 4;
+          break outer;
+        }
+      }
+    }
+  }
+  return g;
+}
+
+// ===== Проверка =====
+function reachableFrom(g, size, startR, startC) {
+  const visited = new Set();
+  const queue = [[startR, startC]];
+  visited.add(startR + ',' + startC);
+  while (queue.length) {
+    const [r, c] = queue.shift();
+    for (const dir of getConnections(g[r][c])) {
+      const { dr, dc, opp } = DIRS[dir];
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+      if (!getConnections(g[nr][nc]).includes(opp)) continue;
+      const key = nr + ',' + nc;
+      if (visited.has(key)) continue;
+      visited.add(key);
+      queue.push([nr, nc]);
+    }
+  }
+  return visited;
+}
+function isSolved(g, size) {
+  if (!g) return false;
+  const reach = reachableFrom(g, size, 0, 0);
+  return reach.has((size - 1) + ',' + (size - 1));
+}
+
+// ===== Рендер =====
+function cellSVG(cell) {
+  const conns = getConnections(cell);
+  let path;
+  if (cell.type === 'straight') {
+    path = conns.includes('N') ? 'M32 0 L32 64' : 'M0 32 L64 32';
+  } else {
+    const [d1, d2] = conns;
+    const [x1, y1] = DIR_COORDS[d1];
+    const [x2, y2] = DIR_COORDS[d2];
+    path = 'M' + x1 + ' ' + y1 + ' L32 32 L' + x2 + ' ' + y2;
+  }
+  return '<svg viewBox="0 0 64 64"><path class="pipe" d="' + path + '"/></svg>';
+}
+
+function updateBest() {
+  const best = Storage.get(currentDiff);
+  document.getElementById('best').textContent = best !== null ? best + ' ходов' : '—';
+}
+
+function render() {
+  const board = document.getElementById('board');
+  board.style.gridTemplateColumns = 'repeat(' + currentSize + ', 1fr)';
+  board.dataset.size = currentSize;
+  board.innerHTML = '';
+  const reach = reachableFrom(grid, currentSize, 0, 0);
+
+  for (let r = 0; r < currentSize; r++) {
+    for (let c = 0; c < currentSize; c++) {
+      const cell = grid[r][c];
+      const div = document.createElement('div');
+      div.className = 'cell';
+      if (cell.fixed) div.classList.add('fixed');
+      if (reach.has(r + ',' + c)) div.classList.add('hot');
+      if (cell.isSource) div.classList.add('source');
+      if (cell.isTarget) div.classList.add('target');
+      let badge = '';
+      if (cell.isSource) badge = '<span class="badge">🔥</span>';
+      if (cell.isTarget) badge = '<span class="badge">🌲</span>';
+      div.innerHTML = cellSVG(cell) + badge;
+      if (!cell.fixed) {
+        div.addEventListener('click', (function(rr, cc) {
+          return function() { onTileClick(rr, cc); };
+        })(r, c));
+      }
+      board.appendChild(div);
+    }
+  }
+  document.getElementById('moves').textContent = moves;
+
+  if (!won && isSolved(grid, currentSize)) {
+    won = true;
+    board.classList.add('won');
+    playWin();
+
+    if (moves > 0) {
+      const prev = Storage.get(currentDiff);
+      if (prev === null || moves < prev) {
+        Storage.set(currentDiff, moves);
+      }
+    }
+    updateBest();
+
+    setTimeout(() => {
+      const banner = document.createElement('div');
+      banner.className = 'win-banner';
+      banner.innerHTML = '🎉 Победа!<small>Ходов: ' + moves + ' · ' + DIFFS[currentDiff].name + '</small>';
+      document.body.appendChild(banner);
+      setTimeout(() => banner.remove(), 2500);
+    }, 200);
+  }
+}
+
+function onTileClick(r, c) {
+  if (won) return;
+  grid[r][c].rot = (grid[r][c].rot + 1) % 4;
+  moves++;
+  playClick();
+  render();
+}
+
+function useHint() {
+  if (won || hintUsed) return;
+  const candidates = [];
+  for (let r = 0; r < currentSize; r++)
+    for (let c = 0; c < currentSize; c++) {
+      const cell = grid[r][c];
+      if (cell.onPath && !cell.fixed && cell.rot !== cell.solutionRot) candidates.push([r, c]);
+    }
+  if (candidates.length === 0) return;
+
+  const reach = reachableFrom(grid, currentSize, 0, 0);
+  const adj = candidates.filter(([r, c]) => {
+    for (const d of ['N','E','S','W']) {
+      const { dr, dc } = DIRS[d];
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc) && reach.has(nr + ',' + nc)) return true;
+    }
+    return false;
+  });
+  const pool = adj.length > 0 ? adj : candidates;
+  const [r, c] = pool[Math.floor(Math.random() * pool.length)];
+  grid[r][c].rot = grid[r][c].solutionRot;
+  moves++;
+  hintUsed = true;
+  playClick();
+  render();
+  document.getElementById('hint-btn').disabled = true;
+}
+
+function newGame(diff) {
+  currentDiff = diff || currentDiff;
+  const d = DIFFS[currentDiff];
+  currentSize = d.size;
+  moves = 0; won = false; hintUsed = false;
+
+  document.getElementById('hint-btn').disabled = false;
+  document.getElementById('board').classList.remove('won');
+  document.querySelectorAll('.diff-btn').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.diff === currentDiff)
+  );
+
+  grid = generatePuzzle(d.size, d.turnBias);
+  updateBest();
+  render();
+}
+
+document.getElementById('new-game').addEventListener('click', () => newGame());
+document.getElementById('hint-btn').addEventListener('click', useHint);
+document.querySelectorAll('.diff-btn').forEach(btn =>
+  btn.addEventListener('click', () => newGame(btn.dataset.diff))
+);
+
+newGame('easy');
+</script>
+</body>
+</html>
